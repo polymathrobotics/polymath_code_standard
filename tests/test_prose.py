@@ -130,8 +130,15 @@ def test_error_rules_fail(tmp_path, text, rule):
 
 
 @pytest.mark.network
-def test_two_sentences_on_a_line_warns_without_failing(tmp_path):
-    result = _lint(tmp_path, 'The node starts. It then stops.\n')
+@pytest.mark.parametrize(
+    'text',
+    [
+        'The node starts. It then stops.\n',
+        '- The node starts. It then stops.\n',
+    ],
+)
+def test_two_sentences_on_a_line_warns_without_failing(tmp_path, text):
+    result = _lint(tmp_path, text)
     assert result.passed
     assert 'Polymath.OneSentencePerLine' in result.output
 
@@ -142,6 +149,12 @@ def test_two_sentences_on_a_line_warns_without_failing(tmp_path):
     [
         'The node starts.\nIt then stops.\n',
         'Use a launch file, e.g. This one.\n',
+        'Polymath Robotics, Inc. All rights reserved.\n',
+        'The node starts.\n**It then stops.**\n',
+        'Run `a. Bcd` in ROS 2.\n',
+        '```\nThe node starts. It then stops.\n```\n',
+        '| The node starts. It then stops. |\n| - |\n',
+        '---\ndescription: The node starts. It then stops.\n---\n\n# Doc\n',
         '## 2. Connect the node\n',
         '1. Start the node.\n',
         '```shell\nfoo; bar \u2014 baz\n```\n',
