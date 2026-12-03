@@ -99,6 +99,13 @@
   types: [markdown]
 
 - <<: *python-hook
+  id: polymath-prose
+  name: Polymath Code Standard [prose]
+  description: Prose style checks for Markdown and MDX with Vale.
+  entry: polymath_code_standard prose
+  types_or: [markdown, mdx]
+
+- <<: *python-hook
   id: polymath-xml
   name: Polymath Code Standard [xml]
   description: XML checks — check-xml and ament_xmllint.

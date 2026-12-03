@@ -60,6 +60,7 @@ def test_all_groups_registered():
         'cmake',
         'docker',
         'markdown',
+        'prose',
         'xml',
         'yaml',
         'toml',

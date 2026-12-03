@@ -1,0 +1,8 @@
+---
+extends: existence
+message: Put each sentence on its own line.
+level: warning
+scope: paragraph
+nonword: true
+tokens:
+  - '[a-z)`]\.(?<!\b(?:e\.g|i\.e|etc|vs|approx|cf)\.)[ \t]+[A-Z][a-z]'

@@ -1,0 +1,12 @@
+---
+extends: existence
+message: Avoid '%s'.
+level: error
+ignorecase: true
+tokens:
+  - honest
+  - honestly
+  - simply
+  - obviously
+  - please note
+  - note that

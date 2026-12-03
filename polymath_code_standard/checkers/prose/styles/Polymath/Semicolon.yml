@@ -1,0 +1,8 @@
+---
+extends: existence
+message: Avoid semicolons in prose. Split into two sentences.
+level: error
+nonword: true
+scope: sentence
+tokens:
+  - '[a-zA-Z)]; [a-zA-Z(]'

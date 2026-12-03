@@ -1,0 +1,7 @@
+---
+extends: existence
+message: Avoid em dashes. Use a comma, a colon, parentheses or a new sentence.
+level: error
+nonword: true
+tokens:
+  - —
