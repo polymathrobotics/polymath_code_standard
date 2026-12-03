@@ -18,6 +18,7 @@ repos:
       - id: polymath-cmake
       - id: polymath-docker
       - id: polymath-markdown
+      - id: polymath-prose
       - id: polymath-xml
       - id: polymath-yaml
       - id: polymath-toml

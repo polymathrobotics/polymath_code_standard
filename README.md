@@ -36,7 +36,7 @@ Use only the hooks that apply to your project.
 ---
 repos:
   - repo: https://github.com/polymathrobotics/polymath_code_standard
-    rev: v2.8.0
+    rev: v2.9.0
     hooks:
       # File hygiene for all staged files
       - id: polymath-general
@@ -55,6 +55,7 @@ repos:
       - id: polymath-cmake
       - id: polymath-docker
       - id: polymath-markdown
+      - id: polymath-prose
       - id: polymath-xml
       - id: polymath-yaml
       - id: polymath-toml
@@ -283,6 +284,28 @@ No arguments.
 ### `polymath-markdown`
 
 Runs `pymarkdown` with the line-length rule disabled and auto-fixes issues where possible.
+
+No arguments.
+
+---
+
+### `polymath-prose`
+
+Runs [Vale](https://vale.sh) on Markdown and MDX files with Polymath's bundled prose style.
+Code blocks and inline code are skipped.
+
+These fail the hook:
+
+- Em dashes.
+- Semicolons between words.
+- Filler words, listed in [`Banned.yml`](polymath_code_standard/checkers/prose/styles/Polymath/Banned.yml).
+- `ROS2` where `ROS 2` is meant.
+
+More than one sentence on a line is a warning, which does not fail the hook.
+
+Turn the check off for a passage with `<!-- vale off -->` and `<!-- vale on -->`.
+
+On its first run the hook downloads a pinned Vale release, verified against a checksum pinned in this repo, into its own pre-commit virtualenv.
 
 No arguments.
 

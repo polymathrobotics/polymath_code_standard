@@ -3,6 +3,17 @@
 All notable changes to this project are documented in this file.
 Releases follow semantic versioning as described in [DEVELOPING.md](./DEVELOPING.md).
 
+## 2.9.0
+
+Minor bump: a new hook.
+
+### Added
+
+- `polymath-prose` lints Markdown and MDX prose with Vale and a bundled Polymath style.
+  Em dashes, semicolons between words, filler words and `ROS2` fail the hook.
+  More than one sentence on a line is a warning.
+  The hook downloads a pinned, checksum-verified Vale release on first use.
+
 ## 2.8.0
 
 Minor bump: a new formatter in `polymath-xml`.

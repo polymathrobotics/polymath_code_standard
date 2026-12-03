@@ -1,0 +1,36 @@
+---
+extends: script
+message: Put each sentence on its own line.
+level: warning
+scope: raw
+script: |-
+  text := import("text")
+  matches := []
+  in_fence := false
+  in_front_matter := false
+  line_no := 0
+  start := 0
+  // A sentence end: a lowercase letter, `)` or a closing backtick, a period, spaces, then a capitalized word.
+  // Fenced code, front matter and table rows are skipped, since a table cell cannot hold line breaks.
+  // Abbreviations such as "e.g." and "Inc." are not sentence ends.
+  end_re := text.re_compile(`[a-z)\x60]\.(?:[ \t]+)[A-Z][a-z]`)
+  abbrev_re := text.re_compile(`(?:^|[^A-Za-z])(?:e\.g|i\.e|etc|vs|approx|cf|Inc|Ltd|Fig|No)\.[ \t]+[A-Z][a-z]$`)
+  code_re := text.re_compile(`\x60[^\x60]*\x60`)
+  for line in text.split(scope, "\n") {
+    trimmed := text.trim_space(line)
+    if trimmed == "---" && (line_no == 0 || in_front_matter) {
+      in_front_matter = line_no == 0
+    } else if text.has_prefix(trimmed, "\x60\x60\x60") || text.has_prefix(trimmed, "~~~") {
+      in_fence = !in_fence
+    } else if !in_fence && !in_front_matter && !text.has_prefix(trimmed, "|") {
+      prose := code_re.replace(line, func(m) { return text.repeat("x", len(m)) })
+      for m in end_re.find(prose, -1) {
+        pos := m[0].begin
+        if !abbrev_re.match(prose[0:m[0].end]) {
+          matches = append(matches, {begin: start + pos, end: start + m[0].end})
+        }
+      }
+    }
+    start += len(line) + 1
+    line_no += 1
+  }

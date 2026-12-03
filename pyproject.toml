@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "polymath-code-standard"
-version = "2.8.0"
+version = "2.9.0"
 description = "Polymath Code Standard pre-commit hooks"
 requires-python = ">=3.10"
 dependencies = [
@@ -32,6 +32,7 @@ dependencies = [
 "polymath_code_standard.checkers.copyright" = ["*.txt"]
 "polymath_code_standard.checkers.cpp" = [".cpplint.cfg", "clang-format"]
 "polymath_code_standard.checkers.go" = ["golangci.yml"]
+"polymath_code_standard.checkers.prose" = ["vale.ini", "styles/Polymath/*.yml"]
 "polymath_code_standard.checkers.python" = ["ruff.toml"]
 "polymath_code_standard.checkers.web" = ["*.json", "*.mjs"]
 "polymath_code_standard.checkers.xml" = ["package_format3.xsd"]
