@@ -90,6 +90,31 @@ def test_ansible_stamp_tracks_requirements(tmp_path, monkeypatch):
     assert ansible_checker.AnsibleGroup._install_requirements() != []
 
 
+def test_ansible_installs_without_galaxy_response_cache(tmp_path, monkeypatch):
+    """Collection installs skip the galaxy response cache, so a retried request is not read back as empty."""
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / 'ansible').mkdir()
+    (tmp_path / ansible_checker.REQUIREMENTS).write_text(
+        '---\ncollections:\n  - name: ansible.posix\nroles:\n  - name: geerlingguy.docker\n'
+    )
+
+    calls = []
+    monkeypatch.setattr(
+        ansible_checker.AnsibleGroup,
+        '_check',
+        classmethod(lambda cls, tool, args, files, **kw: calls.append(args) or Result(name=tool, passed=True)),
+    )
+
+    ansible_checker.AnsibleGroup._install_requirements()
+
+    collection, role = calls
+    assert collection[:2] == ['collection', 'install']
+    assert '--no-cache' in collection
+    # `role install` never uses the cache and rejects the flag.
+    assert role[:2] == ['role', 'install']
+    assert '--no-cache' not in role
+
+
 def test_ansible_without_requirements_installs_nothing(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     assert ansible_checker.AnsibleGroup._install_requirements() == []
@@ -116,7 +141,9 @@ def test_ansible_git_dependencies_detected_from_manifest(tmp_path, monkeypatch):
     ]
 
     # amazon.aws is already installed; a '*' spec is passed as a bare name.
-    assert calls == [['collection', 'install', 'community.general:>=10.4', '-p', str(ansible_checker.COLLECTIONS_DIR)]]
+    assert calls == [
+        ['collection', 'install', 'community.general:>=10.4', '-p', str(ansible_checker.COLLECTIONS_DIR), '--no-cache']
+    ]
 
 
 def test_ansible_registry_only_requirements_skip_dependency_pass(tmp_path, monkeypatch):
