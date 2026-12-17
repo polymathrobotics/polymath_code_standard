@@ -55,7 +55,8 @@ CLEAN = [
     '// tf2_ros::TransformListener listener(buffer);',
     '/* tf2_ros::TransformListener listener(buffer); */',
     'const char * s = "tf2_ros::TransformListener listener(buffer);";',
-    'tf2_ros::TransformListener listener(buffer);  // NOLINT(custom)',
+    'MyTransformListener listener(buffer);',
+    'tf2_ros::MyTransformListener listener(buffer);',
 ]
 
 
@@ -66,11 +67,10 @@ def test_flagged(src):
 
 @pytest.mark.parametrize('src', CLEAN)
 def test_clean(src):
-    # NOLINT suppression is applied at the file level, so route through check_*.
-    assert not find_violations(src) or 'NOLINT' in src, f'unexpected violation for: {src}'
+    assert not find_violations(src), f'unexpected violation for: {src}'
 
 
-def test_reports_type(tmp_path):
+def test_reports_type():
     assert find_violations('tf2_ros::StaticTransformListener l(buffer);') == [(1, 'StaticTransformListener')]
 
 

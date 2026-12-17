@@ -27,7 +27,7 @@ from polymath_code_standard.checkers.ros.cpp_parse import (
 
 LISTENERS = ('TransformListener', 'StaticTransformListener')
 
-_TYPE_RE = re.compile(r'(?:[A-Za-z_]\w*::)*(' + '|'.join(LISTENERS) + r')\b')
+_TYPE_RE = re.compile(r'(?<![\w:])(?:[A-Za-z_]\w*::)*(' + '|'.join(LISTENERS) + r')\b')
 _BOOLS = ('true', 'false')
 
 # Position of ``spin_thread`` in the node form and in the node-interfaces form.
