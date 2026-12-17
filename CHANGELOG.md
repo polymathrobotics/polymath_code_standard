@@ -3,6 +3,15 @@
 All notable changes to this project are documented in this file.
 Releases follow semantic versioning as described in [DEVELOPING.md](./DEVELOPING.md).
 
+## 2.10.0
+
+Minor bump: a new check in `polymath-ros`.
+
+### Added
+
+- `polymath-ros` flags a `tf2_ros::TransformListener` or `StaticTransformListener` that starts its own thread (`transform-listener`).
+  Pass the owning node and `spin_thread=false` so TF arrives through that node's executor.
+
 ## 2.9.1
 
 ### Fixed

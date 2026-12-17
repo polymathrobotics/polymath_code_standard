@@ -36,7 +36,7 @@ Use only the hooks that apply to your project.
 ---
 repos:
   - repo: https://github.com/polymathrobotics/polymath_code_standard
-    rev: v2.9.1
+    rev: v2.10.0
     hooks:
       # File hygiene for all staged files
       - id: polymath-general
@@ -180,7 +180,13 @@ No arguments.
 
 Enforces ROS-specific C++ conventions.
 Requires that multi-threaded executors (`MultiThreadedExecutor`, `EventsCBGExecutor`) specify an explicit thread count.
-Suppress a check on a specific line with a trailing `// NOLINT` comment.
+Requires that every `tf2_ros::TransformListener` and `tf2_ros::StaticTransformListener` attaches to its owning node without a thread of its own.
+Pass the owning node and `spin_thread=false`, as in `tf2_ros::TransformListener(buffer, node, false)`, so TF arrives through that node's executor.
+Look up transforms with a zero timeout.
+A listener built without a node, or with the default `spin_thread=true`, starts its own executor thread, and destroying its owner right after construction can hang in `join()`.
+The check sees constructions that name the type, such as `Type v(...)`, `Type v{...}`, `make_shared<Type>(...)`, `make_unique<Type>(...)` and `new Type(...)`.
+A by-value member constructed as `listener_(buffer, node)` names no type at that site and is not checked.
+Suppress a check on a specific line, for a deliberate exception, with a trailing `// NOLINT` comment.
 
 No arguments.
 
