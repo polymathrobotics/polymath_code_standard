@@ -3,6 +3,13 @@
 All notable changes to this project are documented in this file.
 Releases follow semantic versioning as described in [DEVELOPING.md](./DEVELOPING.md).
 
+## 2.9.1
+
+### Fixed
+
+- `polymath-ansible` installs collections with `--no-cache`.
+  ansible-galaxy cached an empty Galaxy API response before each request, so a retry after a transient Galaxy error failed with `Missing expected 'results'` ([ansible/ansible#88049](https://github.com/ansible/ansible/issues/88049)).
+
 ## 2.9.0
 
 Minor bump: a new hook.
