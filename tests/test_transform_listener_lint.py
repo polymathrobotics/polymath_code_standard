@@ -8,6 +8,9 @@ from polymath_code_standard.checkers.ros.transform_listener_lint import check_tr
 
 # Constructions that MUST be flagged.
 FLAGGED = [
+    '::tf2_ros::TransformListener l(b);',
+    '::TransformListener l(b);',
+    'auto l = std::make_shared<::tf2_ros::TransformListener>(b);',
     'tf2_ros::TransformListener listener(buffer);',
     'tf2_ros::TransformListener listener(buffer, false);',
     'tf2_ros::TransformListener listener(buffer, true);',
