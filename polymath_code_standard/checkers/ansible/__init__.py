@@ -38,6 +38,12 @@ ROLES_DIR = CACHE_DIR / 'roles'
 # tree and re-install only when the file changes.
 STAMP = CACHE_DIR / 'requirements-sha256'
 
+# `collection install` writes an empty response cache entry before each request.
+# When it retries after a 429, 502 or timeout, it reads that entry back and fails
+# with "Missing expected 'results'" instead of retrying: ansible/ansible#88049.
+# `role install` never uses the cache and rejects the flag.
+COLLECTION_INSTALL_ARGS = ['--no-cache']
+
 
 @check_group
 class AnsibleGroup(CheckerGroup):
@@ -107,17 +113,17 @@ class AnsibleGroup(CheckerGroup):
         # no requirements found", exit 0) and vice versa, so dispatch on what is
         # actually declared rather than always running both.
         installs = [
-            ('collection', COLLECTIONS_DIR, declared.get('collections')),
-            ('role', ROLES_DIR, declared.get('roles')),
+            ('collection', COLLECTIONS_DIR, declared.get('collections'), COLLECTION_INSTALL_ARGS),
+            ('role', ROLES_DIR, declared.get('roles'), []),
         ]
 
         results = []
-        for kind, dest, entries in installs:
+        for kind, dest, entries, extra_args in installs:
             if not entries:
                 continue
             result = cls._check(
                 'ansible-galaxy',
-                [kind, 'install', '-r', str(REQUIREMENTS), '-p', str(dest)],
+                [kind, 'install', '-r', str(REQUIREMENTS), '-p', str(dest), *extra_args],
                 None,
                 name='ansible-galaxy',
                 # `-p` says where to install but not where to look: galaxy decides
@@ -171,7 +177,7 @@ class AnsibleGroup(CheckerGroup):
         return [
             cls._check(
                 'ansible-galaxy',
-                ['collection', 'install', *targets, '-p', str(COLLECTIONS_DIR)],
+                ['collection', 'install', *targets, '-p', str(COLLECTIONS_DIR), *COLLECTION_INSTALL_ARGS],
                 None,
                 name='ansible-galaxy',
                 env={'ANSIBLE_COLLECTIONS_PATH': str(COLLECTIONS_DIR), 'ANSIBLE_ROLES_PATH': str(ROLES_DIR)},
