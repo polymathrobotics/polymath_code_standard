@@ -50,13 +50,13 @@ def run(
 
     files=[]  → skipped (no applicable files for this type)
     files=None → run with no extra arguments
-    env → merged on top of os.environ when provided
+    env → merged on top of os.environ when provided, where None unsets a variable
     cwd → working directory for the subprocess
     """
     if files is not None and not files:
         return Result(name=name, passed=True, skipped=True)
     full_cmd = cmd + (files or [])
-    merged_env = {**os.environ, **env} if env else None
+    merged_env = {k: v for k, v in {**os.environ, **env}.items() if v is not None} if env else None
     proc = subprocess.run(full_cmd, capture_output=True, text=True, env=merged_env, cwd=cwd)
     output = (proc.stdout + proc.stderr).strip()
     return Result(name=name, passed=proc.returncode == 0, output=output, cmd=full_cmd)

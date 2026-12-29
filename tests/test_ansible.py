@@ -12,9 +12,11 @@ this package.
 import hashlib
 import json
 import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
+import yaml
 
 from polymath_code_standard import runner
 from polymath_code_standard.checker import Result
@@ -151,3 +153,48 @@ def test_ansible_registry_only_requirements_skip_dependency_pass(tmp_path, monke
     monkeypatch.chdir(tmp_path)
     _write_manifest(tmp_path / ansible_checker.COLLECTIONS_DIR, 'polymath.core', {'community.general': '>=10.4'})
     assert ansible_checker.AnsibleGroup._install_git_dependencies([{'name': 'ansible.posix'}]) == []
+
+
+def _commit_collection(root: Path, fqcn: str, dependencies: dict) -> str:
+    """Create a git repository holding a collection, and return the URL to install it from."""
+    namespace, name = fqcn.split('.')
+    repo = root / fqcn
+    repo.mkdir()
+    galaxy = {
+        'namespace': namespace,
+        'name': name,
+        'version': '1.0.0',
+        'readme': 'README.md',
+        'authors': ['Acme'],
+        'dependencies': dependencies,
+    }
+    (repo / 'galaxy.yml').write_text(yaml.safe_dump(galaxy))
+    (repo / 'README.md').write_text(fqcn)
+    git = ['git', '-C', str(repo), '-c', 'user.name=test', '-c', 'user.email=test@example.com']
+    subprocess.run([*git, 'init', '-q', '-b', 'main'], check=True)
+    subprocess.run([*git, 'add', '.'], check=True)
+    subprocess.run([*git, 'commit', '-q', '-m', 'initial'], check=True)
+    return f'git+file://{repo}'
+
+
+def test_ansible_git_installs_keep_the_index_of_the_commit(tmp_path, monkeypatch):
+    """Installing from git during `git commit` leaves the index being committed alone."""
+    url = _commit_collection(tmp_path, 'acme.base', {})
+    consumer = tmp_path / 'consumer'
+    (consumer / 'ansible').mkdir(parents=True)
+    (consumer / ansible_checker.REQUIREMENTS).write_text(
+        yaml.safe_dump({'collections': [{'name': url, 'type': 'git', 'version': 'main'}]})
+    )
+    monkeypatch.chdir(consumer)
+    subprocess.run(['git', 'init', '-q'], check=True)
+    subprocess.run(['git', 'add', '.'], check=True)
+    index = consumer / '.git' / 'index'
+    staged = index.read_bytes()
+    # What git exports to the hooks of a commit in a worktree
+    monkeypatch.setenv('GIT_DIR', str(consumer / '.git'))
+    monkeypatch.setenv('GIT_INDEX_FILE', str(index))
+
+    results = ansible_checker.AnsibleGroup._install_requirements()
+
+    assert index.read_bytes() == staged
+    assert [r.passed for r in results] == [True], results

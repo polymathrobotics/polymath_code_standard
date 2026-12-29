@@ -44,6 +44,10 @@ STAMP = CACHE_DIR / 'requirements-sha256'
 # `role install` never uses the cache and rejects the flag.
 COLLECTION_INSTALL_ARGS = ['--no-cache']
 
+# `git commit` points these at the repo being committed to. The clones that
+# ansible-galaxy makes inherit them, and would overwrite that repo's index.
+GIT_REPO_ENV = ('GIT_DIR', 'GIT_INDEX_FILE', 'GIT_WORK_TREE')
+
 
 @check_group
 class AnsibleGroup(CheckerGroup):
@@ -130,7 +134,11 @@ class AnsibleGroup(CheckerGroup):
                 # "already installed" from the configured search paths, so anything
                 # present in the developer's ~/.ansible ends with "Nothing to do"
                 # and an empty cache that the linter then cannot resolve.
-                env={'ANSIBLE_COLLECTIONS_PATH': str(COLLECTIONS_DIR), 'ANSIBLE_ROLES_PATH': str(ROLES_DIR)},
+                env={
+                    'ANSIBLE_COLLECTIONS_PATH': str(COLLECTIONS_DIR),
+                    'ANSIBLE_ROLES_PATH': str(ROLES_DIR),
+                    **dict.fromkeys(GIT_REPO_ENV),
+                },
             )
             results.append(result)
             if not result.passed:
