@@ -2,6 +2,11 @@
 # Both kinds are declared on purpose: `ansible-galaxy collection install` silently
 # ignores a roles-only file and vice versa, so the hook has to dispatch on each key.
 collections:
-  - name: ansible.posix
+  - name: https://github.com/ansible-collections/ansible.posix.git
+    type: git
+    version: e98d9a0756458be1ac710988498000973889075c  # 2.2.2
 roles:
   - name: geerlingguy.docker
+    src: https://github.com/geerlingguy/ansible-role-docker.git
+    scm: git
+    version: 5daab495728fb2b6fa35613039bd26b4034cf414  # 8.0.1

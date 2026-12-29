@@ -47,7 +47,7 @@ dev = [
 
 [tool.pytest.ini_options]
 markers = [
-    # Downloads real tooling from Ansible Galaxy, npm, or a GitHub release. Deselect with -m 'not network'.
+    # Downloads real tooling from npm or GitHub. Deselect with -m 'not network'.
     "network: test requires network access",
 ]
 
