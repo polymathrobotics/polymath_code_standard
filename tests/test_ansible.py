@@ -10,7 +10,6 @@ this package.
 """
 
 import hashlib
-import json
 import shutil
 import subprocess
 from pathlib import Path
@@ -23,16 +22,6 @@ from polymath_code_standard.checker import Result
 from polymath_code_standard.checkers import ansible as ansible_checker
 
 _PROJECT_ROOT = Path(__file__).parent.parent
-
-
-def _write_manifest(root: Path, fqcn: str, dependencies: dict) -> None:
-    """Fake a collection installed by ansible-galaxy, which records deps in MANIFEST.json."""
-    namespace, name = fqcn.split('.')
-    path = root / 'ansible_collections' / namespace / name
-    path.mkdir(parents=True)
-    (path / 'MANIFEST.json').write_text(
-        json.dumps({'collection_info': {'namespace': namespace, 'name': name, 'dependencies': dependencies}})
-    )
 
 
 @pytest.mark.network
@@ -123,38 +112,6 @@ def test_ansible_without_requirements_installs_nothing(tmp_path, monkeypatch):
     assert not (tmp_path / ansible_checker.CACHE_DIR).exists()
 
 
-def test_ansible_git_dependencies_detected_from_manifest(tmp_path, monkeypatch):
-    """Unmet dependencies of an installed collection are found, met ones ignored."""
-    monkeypatch.chdir(tmp_path)
-    cache = tmp_path / ansible_checker.COLLECTIONS_DIR
-    _write_manifest(cache, 'polymath.core', {'community.general': '>=10.4', 'amazon.aws': '*'})
-    _write_manifest(cache, 'amazon.aws', {})
-
-    calls = []
-    monkeypatch.setattr(
-        ansible_checker.AnsibleGroup,
-        '_check',
-        classmethod(lambda cls, tool, args, files, **kw: calls.append(args) or Result(name=tool, passed=True)),
-    )
-
-    git_entry = [{'name': 'git@github.com:polymathrobotics/polymath_core.git', 'type': 'git'}]
-    assert ansible_checker.AnsibleGroup._install_git_dependencies(git_entry) == [
-        Result(name='ansible-galaxy', passed=True)
-    ]
-
-    # amazon.aws is already installed; a '*' spec is passed as a bare name.
-    assert calls == [
-        ['collection', 'install', 'community.general:>=10.4', '-p', str(ansible_checker.COLLECTIONS_DIR), '--no-cache']
-    ]
-
-
-def test_ansible_registry_only_requirements_skip_dependency_pass(tmp_path, monkeypatch):
-    """galaxy resolves dependencies itself for non-git sources, so we stay out of it."""
-    monkeypatch.chdir(tmp_path)
-    _write_manifest(tmp_path / ansible_checker.COLLECTIONS_DIR, 'polymath.core', {'community.general': '>=10.4'})
-    assert ansible_checker.AnsibleGroup._install_git_dependencies([{'name': 'ansible.posix'}]) == []
-
-
 def _commit_collection(root: Path, fqcn: str, dependencies: dict) -> str:
     """Create a git repository holding a collection, and return the URL to install it from."""
     namespace, name = fqcn.split('.')
@@ -175,6 +132,24 @@ def _commit_collection(root: Path, fqcn: str, dependencies: dict) -> str:
     subprocess.run([*git, 'add', '.'], check=True)
     subprocess.run([*git, 'commit', '-q', '-m', 'initial'], check=True)
     return f'git+file://{repo}'
+
+
+def test_ansible_installs_git_dependencies_of_git_collections(tmp_path, monkeypatch):
+    """A collection from git brings the dependencies that its galaxy.yml pins in git."""
+    base = _commit_collection(tmp_path, 'acme.base', {})
+    app = _commit_collection(tmp_path, 'acme.app', {base: 'main'})
+    consumer = tmp_path / 'consumer'
+    (consumer / 'ansible').mkdir(parents=True)
+    (consumer / ansible_checker.REQUIREMENTS).write_text(
+        yaml.safe_dump({'collections': [{'name': app, 'type': 'git', 'version': 'main'}]})
+    )
+    monkeypatch.chdir(consumer)
+
+    results = ansible_checker.AnsibleGroup._install_requirements()
+
+    assert [r.passed for r in results] == [True], results
+    installed = consumer / ansible_checker.COLLECTIONS_DIR / 'ansible_collections' / 'acme'
+    assert {'app', 'base'} == {path.name for path in installed.iterdir()}
 
 
 def test_ansible_git_installs_keep_the_index_of_the_commit(tmp_path, monkeypatch):
