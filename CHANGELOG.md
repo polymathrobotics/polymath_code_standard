@@ -3,6 +3,13 @@
 All notable changes to this project are documented in this file.
 Releases follow semantic versioning as described in [DEVELOPING.md](./DEVELOPING.md).
 
+## 2.9.2
+
+### Fixed
+
+- `polymath-ansible` no longer overwrites the index of the repository being committed to when it installs collections or roles from git during `git commit`.
+- `polymath-ansible` installs collections whose own dependencies are pinned to git URLs.
+
 ## 2.9.1
 
 ### Fixed
